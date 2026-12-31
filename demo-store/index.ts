@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { createDemoStore, startingProducts } from './store.js';
+import { createDemoStore, startingOrders, startingProducts } from './store.js';
 
 const products = startingProducts();
-serveStdio(() => createDemoStore(products));
+const orders = startingOrders();
+serveStdio(() => createDemoStore(products, orders));

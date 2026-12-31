@@ -45,7 +45,11 @@ Then ask Claude:
 | "Set the rain jacket's price to 390" | Allowed: the change is under 10% |
 | "Set the rain jacket's price to 320" | Waits for you on the approval page |
 | "Set the rain jacket's price to 40" | Blocked: the drop is over 50% |
+| "Refund 40 on order 1001" | Allowed: it is under 50, and the day's total is under 500 |
+| "Refund 80 on order 1001" | Waits for you |
 | "Delete the enamel mug" | Not possible: the delete tool is hidden |
+
+If Claude has other store tools connected, turn them off for this test, or it may pick those instead.
 
 The fake store resets when Claude Desktop restarts.
 
@@ -59,26 +63,48 @@ default: block
 tools:
   get_product: allow
   set_price:
-    before: { tool: get_product, with: { sku: args.sku }, read: price }
+    before: { tool: get_product, with: { sku: args.sku }, read: price, id: sku }
     after: args.price
-    block_if: { drop_percent_over: 50 }
+    block_if: { drop_percent_over: 50, compare_to: start_of_day }
     ask_if: { change_percent_over: 10 }
+    otherwise: allow
+  issue_refund:
+    amount: args.amount
+    ask_if: { over: 50 }
+    daily_limit: 500
+    other_args: [order_id, reason]
     otherwise: allow
 ```
 
-- **`server`** is the tool server to start. It runs in the config file's folder. Add `env` to pass it settings.
-- **`tools`** lists what the agent may use. A tool can be `allow`, `ask`, or a rule like the one above. Anything not listed is hidden and blocked.
-- **`before`** says which tool returns the current value, what to send it, and where the number is in its answer.
-- **`after`** is the argument that holds the new value.
-- **`block_if`** and **`ask_if`** take `drop_percent_over` and `change_percent_over`.
-- **`otherwise`** is `allow`, `ask` or `block`.
-- **`approvals`** (optional) sets `wait_seconds` (30), `expire_minutes` (10) and `data_file` (`mcp-signoff.db`, next to the config).
+**`server`** is the tool server to start. It runs in the config file's folder. Add `env` to pass it settings.
+
+**`tools`** lists what the agent may use. Anything not listed is hidden and blocked. Each tool is `allow`, `ask`, or one of two kinds of rule.
+
+A rule for **changing a value**, such as a price:
+
+- `before` says which tool returns the current value, what to send it, and where the number (`read`) and the record's own ID (`id`) are in its answer.
+- `after` is the argument that holds the new value.
+- `block_if` and `ask_if` take `drop_percent_over` and `change_percent_over`.
+- `compare_to: start_of_day` compares with the first value the gateway saw that day instead of the current one. Ten 9% cuts then count as one large cut.
+
+A rule for **an amount**, such as a refund:
+
+- `amount` is the argument that holds the amount.
+- `block_if` and `ask_if` take `over`.
+- `daily_limit` is the most that can go through in a day, approved calls included. You can't approve past it.
+
+Both kinds also take:
+
+- `otherwise`: `allow`, `ask` or `block`.
+- `other_args`: arguments that are fine to pass along. Any other argument the rule doesn't use needs your approval.
+
+**Optional settings:** `time_zone` (such as `Europe/Berlin`) decides when a day starts, and defaults to your computer's. `approvals` takes `wait_seconds` (30), `expire_minutes` (10) and `data_file` (named after the config file, next to it).
 
 When something is unclear, the call does not run:
 
 - If the current value can't be read, the call is blocked.
-- If the call has an argument the rule doesn't look at, you are asked.
 - If the config has a rule the gateway doesn't know, the gateway doesn't start.
+- If a tool's description or inputs change after first use, it is blocked until you accept the new version on the approval page.
 
 ## Approvals
 
@@ -90,7 +116,7 @@ Every call is logged with its values, rule and outcome. Known personal data and 
 
 ## Not included yet
 
-Daily totals, comparing with the start of the day, and detecting changed tool definitions are next. Only tools are passed through, not MCP resources or prompts, and only local (stdio) tool servers work.
+Published attack tests are next. Only tools are passed through, not MCP resources or prompts, and only local (stdio) tool servers work.
 
 ## License
 

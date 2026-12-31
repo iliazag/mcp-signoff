@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { DecisionLog, LogEntry } from '../lib/log.js';
+import type { ChangedTool, ToolPins } from '../lib/pin.js';
 import type { Approval, ApprovalStore } from './store.js';
 
 const escapeHtml = (value: unknown) =>
@@ -22,6 +23,20 @@ const card = (a: Approval) => `
     </form>
   </article>`;
 
+const changedTool = (t: ChangedTool) => `
+  <article>
+    <h2>${escapeHtml(t.tool)} changed</h2>
+    <p>The tool server now describes this tool differently. It is blocked until you accept the new version.</p>
+    <div class="versions">
+      <div><b>Accepted before</b><pre>${escapeHtml(t.definition)}</pre></div>
+      <div><b>New version</b><pre>${escapeHtml(t.new_definition)}</pre></div>
+    </div>
+    <form method="post" action="/accept">
+      <input type="hidden" name="tool" value="${escapeHtml(t.tool)}">
+      <button name="hash" value="${escapeHtml(t.new_hash)}" class="yes">Accept new version</button>
+    </form>
+  </article>`;
+
 const row = (e: LogEntry) => `
   <tr><td>${escapeHtml(new Date(e.at).toLocaleTimeString())}</td><td>${escapeHtml(e.tool)}</td><td><code>${escapeHtml(e.args)}</code></td>
   <td>${change(e)}</td><td><span class="tag ${e.outcome}">${e.outcome}</span></td><td>${escapeHtml(e.rule)}</td></tr>`;
@@ -34,16 +49,17 @@ const STYLE = `
   pre { overflow: auto; max-height: 20rem; padding: .75rem; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; }
   button { font: inherit; padding: .5rem 1rem; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
   .yes { background: #1a6b3c; color: #fff; border-color: #1a6b3c; }
+  .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; } .versions > div { min-width: 0; }
   .log { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: .85rem; }
   td, th { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   .empty { color: var(--quiet); } .tag { font-weight: 600; }
   .blocked, .refused { color: light-dark(#b3261e, #ff8a80); } .allowed, .approved { color: light-dark(#1a6b3c, #7bd99b); }`;
 
-function html(approvals: Approval[], entries: LogEntry[], version: string, nonce: string): string {
+function html(approvals: Approval[], changed: ChangedTool[], entries: LogEntry[], version: string, nonce: string): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${approvals.length > 0 ? `(${approvals.length}) ` : ''}mcp-signoff</title><style nonce="${nonce}">${STYLE}</style>
+<title>${approvals.length + changed.length > 0 ? `(${approvals.length + changed.length}) ` : ''}mcp-signoff</title><style nonce="${nonce}">${STYLE}</style>
 <h1>Waiting for you</h1>
-${approvals.map(card).join('') || '<p class="empty">Nothing is waiting. New requests appear here by themselves.</p>'}
+${approvals.map(card).join('') + changed.map(changedTool).join('') || '<p class="empty">Nothing is waiting. New requests appear here by themselves.</p>'}
 <h1>Recent decisions</h1>
 <div class="log"><table><tr><th>Time</th><th>Tool</th><th>Arguments</th><th>Change</th><th>Outcome</th><th>Rule</th></tr>
 ${entries.map(row).join('')}</table></div>
@@ -66,7 +82,7 @@ async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
 
 /** Serves the approval page on this computer only. The link's token is needed to see or answer anything. */
 export async function serveApprovalPage(
-  { approvals, log, port }: { approvals: ApprovalStore; log: DecisionLog; port: number },
+  { approvals, log, pins, port }: { approvals: ApprovalStore; log: DecisionLog; pins: ToolPins; port: number },
 ): Promise<{ url: string; server: Server }> {
   const token = randomBytes(24).toString('base64url');
   let host = '';
@@ -95,13 +111,19 @@ export async function serveApprovalPage(
     if (!matches(cookie)) return end(401, 'Open the full link that mcp-signoff printed in your terminal.');
 
     const waiting = approvals.pending();
+    const changed = pins.changed();
     const entries = log.recent();
-    const version = hash([...waiting.map((a) => a.id), entries[0]?.id, entries[0]?.result].join()).toString('hex');
+    const version = hash([...waiting.map((a) => a.id), ...changed.map((t) => t.new_hash), entries[0]?.id, entries[0]?.result].join()).toString('hex');
     if (request.method === 'GET' && url.pathname === '/version') return end(200, version);
-    if (request.method === 'GET' && url.pathname === '/') return end(200, html(waiting, entries, version, nonce), 'text/html');
-    if (request.method === 'POST' && url.pathname === '/answer') {
+    if (request.method === 'GET' && url.pathname === '/') return end(200, html(waiting, changed, entries, version, nonce), 'text/html');
+    if (request.method === 'POST' && (url.pathname === '/answer' || url.pathname === '/accept')) {
       if (request.headers.origin !== `http://${host}`) return end(403, 'Wrong origin');
       const form = await readForm(request);
+      if (url.pathname === '/accept') {
+        if (!pins.accept(form.get('tool') ?? '', form.get('hash') ?? '')) return end(409, 'This tool changed again or was already accepted. Go back and reload.');
+        response.writeHead(303, { Location: '/' }).end();
+        return;
+      }
       const answer = form.get('answer');
       if (answer !== 'approved' && answer !== 'refused') return end(400, 'Unknown answer');
       if (!approvals.answer(form.get('id') ?? '', answer)) return end(409, 'This request was already answered or has expired. Go back and reload.');

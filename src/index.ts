@@ -5,10 +5,12 @@ import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotoc
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { serveApprovalPage } from './approvals/page.js';
 import { ApprovalStore } from './approvals/store.js';
-import { type Config, loadConfig } from './config.js';
+import { type Config, loadConfig, lookupTool } from './config.js';
 import { Gateway } from './gateway.js';
 import { openDatabase } from './lib/db.js';
 import { DecisionLog } from './lib/log.js';
+import { ToolPins } from './lib/pin.js';
+import { DailyLimits } from './policy/limits.js';
 import { createProxyServer, VERSION } from './proxy.js';
 
 const USAGE = `Usage:
@@ -16,8 +18,13 @@ const USAGE = `Usage:
   mcp-signoff approvals --config <file> [--port 8377]  Open the approval page. You run this in a terminal.`;
 
 function openStores(config: Config) {
-  const db = openDatabase(config.approvals.data_file);
-  return { approvals: new ApprovalStore(db, config.approvals.expire_minutes * 60_000), log: new DecisionLog(db) };
+  const db = openDatabase(config.dataFile);
+  return {
+    approvals: new ApprovalStore(db, config.approvals.expire_minutes * 60_000),
+    log: new DecisionLog(db),
+    pins: new ToolPins(db),
+    daily: new DailyLimits(db, config.time_zone),
+  };
 }
 
 async function run(config: Config) {
@@ -34,7 +41,7 @@ async function run(config: Config) {
   const { tools } = await upstream.listTools();
   const names = new Set(tools.map((tool) => tool.name));
   for (const [name, rule] of Object.entries(config.tools)) {
-    for (const needed of typeof rule === 'object' ? [name, rule.before.tool] : [name]) {
+    for (const needed of new Set([name, lookupTool(rule) ?? name])) {
       if (!names.has(needed)) console.error(`Warning: the config names ${needed}, but the tool server has no such tool.`);
     }
   }

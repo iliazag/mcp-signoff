@@ -18,6 +18,12 @@ export function openDatabase(path: string): DatabaseSync {
       id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tool TEXT NOT NULL, args TEXT NOT NULL,
       before REAL, after REAL, outcome TEXT NOT NULL, rule TEXT NOT NULL, approval_id TEXT, result TEXT
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS first_values (day TEXT NOT NULL, record TEXT NOT NULL, value REAL NOT NULL, PRIMARY KEY (day, record)) STRICT;
+    CREATE TABLE IF NOT EXISTS spending (id INTEGER PRIMARY KEY, day TEXT NOT NULL, tool TEXT NOT NULL, amount REAL NOT NULL) STRICT;
+    CREATE INDEX IF NOT EXISTS spending_day ON spending (day, tool);
+    CREATE TABLE IF NOT EXISTS pins (
+      tool TEXT PRIMARY KEY, hash TEXT NOT NULL, definition TEXT NOT NULL, new_hash TEXT, new_definition TEXT
+    ) STRICT;
   `);
   return db;
 }

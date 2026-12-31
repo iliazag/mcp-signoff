@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 const product = z.object({ sku: z.string(), name: z.string(), price: z.number(), stock: z.number() });
 export type Product = z.infer<typeof product>;
+const order = z.object({ order_id: z.string(), total: z.number(), refunded: z.number() });
+export type Order = z.infer<typeof order>;
 
 export const startingProducts = (): Product[] => [
   { sku: 'BAG-01', name: 'Canvas backpack', price: 80, stock: 42 },
@@ -10,8 +12,14 @@ export const startingProducts = (): Product[] => [
   { sku: 'MUG-03', name: 'Enamel mug', price: 15, stock: 230 },
 ];
 
-/** A small fake store. Products live in memory and reset when the process restarts. */
-export function createDemoStore(products = startingProducts()): McpServer {
+export const startingOrders = (): Order[] => [
+  { order_id: '1001', total: 480, refunded: 0 },
+  { order_id: '1002', total: 400, refunded: 0 },
+  { order_id: '1003', total: 95, refunded: 0 },
+];
+
+/** A small fake store. Everything lives in memory and resets when the process restarts. */
+export function createDemoStore(products = startingProducts(), orders = startingOrders()): McpServer {
   const server = new McpServer({ name: 'demo-store', version: '0.1.0' });
   const find = (sku: string) => {
     const found = products.find((p) => p.sku === sku);
@@ -49,6 +57,26 @@ export function createDemoStore(products = startingProducts()): McpServer {
     (args) => {
       products.splice(products.indexOf(find(args.sku)), 1);
       return { content: [{ type: 'text', text: `Deleted ${args.sku}.` }] };
+    },
+  );
+  server.registerTool(
+    'list_orders',
+    { description: 'List every order with its total and the amount refunded so far.', inputSchema: z.object({}), outputSchema: z.object({ orders: z.array(order) }), annotations: { readOnlyHint: true } },
+    () => reply({ orders }),
+  );
+  server.registerTool(
+    'issue_refund',
+    {
+      description: 'Refund part or all of an order.',
+      inputSchema: z.object({ order_id: z.string(), amount: z.number().positive(), reason: z.string().optional() }),
+      outputSchema: order,
+    },
+    (args) => {
+      const target = orders.find((o) => o.order_id === args.order_id);
+      if (!target) throw new Error(`No order has the ID ${args.order_id}.`);
+      if (target.refunded + args.amount > target.total) throw new Error('The refund is more than what is left on the order.');
+      target.refunded += args.amount;
+      return reply(target);
     },
   );
   return server;

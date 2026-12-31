@@ -48,5 +48,5 @@ test('an approval on the page releases the waiting call', async () => {
 });
 
 test('the data file is readable by its owner only', () => {
-  expect(statSync(join(folder, 'mcp-signoff.db')).mode & 0o777).toBe(0o600);
+  expect(statSync(join(folder, 'rules.db')).mode & 0o777).toBe(0o600);
 });

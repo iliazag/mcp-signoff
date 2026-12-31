@@ -1,47 +1,73 @@
-import type { ToolRule } from '../config.js';
-import { argumentName } from './values.js';
+import type { AmountRule, ChangeRule, ToolRule } from '../config.js';
+import { argumentName, resolveReference, toNumber } from './values.js';
 
 export type Args = Record<string, unknown>;
-export type Change = { before: number; after: number };
+export type Change = { before: number; after: number; startOfDay?: number };
+export type Facts = { change?: Change; spentToday?: number };
 export type Decision = { action: 'allow' | 'ask' | 'block'; rule: string };
 
 const round = (n: number) => (Number.isFinite(n) ? `${Math.round(n * 10) / 10}%` : 'a value of zero');
 
-/** Size of a change against the current value. Any change from zero counts as unlimited. */
-export function changePercent({ before, after }: Change): number {
+/** Size of a change in percent. Any change from zero counts as unlimited. */
+export function changePercent(before: number, after: number): number {
   if (after === before) return 0;
   return before === 0 ? Math.sign(after) * Number.POSITIVE_INFINITY : ((after - before) / Math.abs(before)) * 100;
 }
 
-type Limits = { drop_percent_over?: number | undefined; change_percent_over?: number | undefined };
-
-function exceeded(limits: Limits | undefined, percent: number): string | undefined {
-  if (limits?.drop_percent_over !== undefined && -percent > limits.drop_percent_over) {
-    return `drop of ${round(-percent)} is over ${limits.drop_percent_over}%`;
+function exceeded(limits: ChangeRule['block_if'], change: Change): string | undefined {
+  if (!limits) return undefined;
+  const daily = limits.compare_to === 'start_of_day';
+  const from = daily ? change.startOfDay : change.before;
+  if (from === undefined) return 'the first value of the day is unknown';
+  const percent = changePercent(from, change.after);
+  const since = daily ? ` since the day's first value, ${from},` : '';
+  if (limits.drop_percent_over !== undefined && -percent > limits.drop_percent_over) {
+    return `drop of ${round(-percent)}${since} is over ${limits.drop_percent_over}%`;
   }
-  if (limits?.change_percent_over !== undefined && Math.abs(percent) > limits.change_percent_over) {
-    return `change of ${round(Math.abs(percent))} is over ${limits.change_percent_over}%`;
+  if (limits.change_percent_over !== undefined && Math.abs(percent) > limits.change_percent_over) {
+    return `change of ${round(Math.abs(percent))}${since} is over ${limits.change_percent_over}%`;
   }
   return undefined;
 }
 
+/** An argument the rule never looks at could carry a second change past it. */
+function uncovered(rule: ChangeRule | AmountRule, args: Args): string | undefined {
+  const used = 'before' in rule ? [rule.after, ...Object.values(rule.before.with)] : [rule.amount];
+  const covered = new Set([...used.map(argumentName), ...rule.other_args]);
+  const extra = Object.keys(args).filter((name) => !covered.has(name));
+  return extra.length > 0 ? `rule does not cover: ${extra.join(', ')}` : undefined;
+}
+
+export const requestedAmount = (rule: AmountRule, args: Args): number | undefined => toNumber(resolveReference(rule.amount, args));
+
+function limitsHit(rule: ChangeRule | AmountRule, args: Args, facts: Facts): { block?: string | undefined; ask?: string | undefined } {
+  if ('before' in rule) {
+    if (!facts.change) return { block: 'current value is unknown' };
+    return { block: exceeded(rule.block_if, facts.change), ask: exceeded(rule.ask_if, facts.change) };
+  }
+  const amount = requestedAmount(rule, args);
+  if (amount === undefined) return { block: `${rule.amount} is missing or is not a number` };
+  // A negative amount would also give the daily limit room it should not have.
+  if (amount < 0) return { block: 'amount is negative' };
+  if (rule.block_if && amount > rule.block_if.over) return { block: `amount ${amount} is over ${rule.block_if.over}` };
+  if (rule.daily_limit !== undefined) {
+    if (facts.spentToday === undefined) return { block: "today's total is unknown" };
+    if (facts.spentToday + amount > rule.daily_limit + 1e-9) {
+      return { block: `${amount} on top of today's ${Math.round(facts.spentToday * 100) / 100} is over the daily limit of ${rule.daily_limit}` };
+    }
+  }
+  return { ask: rule.ask_if && amount > rule.ask_if.over ? `amount ${amount} is over ${rule.ask_if.over}` : undefined };
+}
+
 /** Decides one call. Pure: no network, disk or clock, so every rule can be tested on its own. */
-export function decide(rule: ToolRule | undefined, args: Args, change?: Change): Decision {
+export function decide(rule: ToolRule | undefined, args: Args, facts: Facts = {}): Decision {
   if (rule === undefined) return { action: 'block', rule: 'tool is not on the allow list' };
   if (rule === 'allow') return { action: 'allow', rule: 'tool is on the allow list' };
   if (rule === 'ask') return { action: 'ask', rule: 'tool always needs approval' };
-  if (!change) return { action: 'block', rule: 'current value is unknown' };
 
-  const percent = changePercent(change);
-  const blocked = exceeded(rule.block_if, percent);
-  if (blocked) return { action: 'block', rule: blocked };
-
-  // An argument the rule never looks at could carry a second change past it.
-  const covered = new Set([rule.after, ...Object.values(rule.before.with)].map(argumentName));
-  const extra = Object.keys(args).filter((name) => !covered.has(name));
-  if (extra.length > 0 && rule.otherwise !== 'block') return { action: 'ask', rule: `rule does not cover: ${extra.join(', ')}` };
-
-  const asked = exceeded(rule.ask_if, percent);
-  if (asked) return { action: 'ask', rule: asked };
+  const { block, ask } = limitsHit(rule, args, facts);
+  if (block) return { action: 'block', rule: block };
+  const reason = ask ?? (rule.otherwise === 'block' ? undefined : uncovered(rule, args));
+  if (reason) return { action: 'ask', rule: reason };
   return { action: rule.otherwise, rule: 'within the limits' };
 }

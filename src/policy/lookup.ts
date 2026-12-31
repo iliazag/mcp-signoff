@@ -1,6 +1,8 @@
 import type { CallToolResult, Client } from '@modelcontextprotocol/client';
 import type { ChangeRule } from '../config.js';
+import { hashOf } from '../lib/canonical.js';
 import type { Args, Change } from './decide.js';
+import type { DailyLimits } from './limits.js';
 import { readPath, resolveReference, toNumber } from './values.js';
 
 export class LookupError extends Error {}
@@ -17,7 +19,7 @@ function resultData(result: CallToolResult): unknown {
 }
 
 /** Reads the current value through the tool server and pairs it with the requested one. */
-export async function lookUpChange(upstream: Client, rule: ChangeRule, args: Args): Promise<Change> {
+export async function lookUpChange(upstream: Client, daily: DailyLimits, rule: ChangeRule, args: Args): Promise<Change> {
   const after = toNumber(resolveReference(rule.after, args));
   if (after === undefined) throw new LookupError(`${rule.after} is missing or is not a number`);
 
@@ -36,7 +38,15 @@ export async function lookUpChange(upstream: Client, rule: ChangeRule, args: Arg
     throw new LookupError(`${rule.before.tool} failed`);
   }
   if (result.isError) throw new LookupError(`${rule.before.tool} returned an error`);
-  const before = toNumber(readPath(resultData(result), rule.before.read));
+  const data = resultData(result);
+  const before = toNumber(readPath(data, rule.before.read));
   if (before === undefined) throw new LookupError(`${rule.before.tool} did not return a number at "${rule.before.read}"`);
-  return { before, after };
+  if (!rule.before.id) return { before, after };
+
+  const id = readPath(data, rule.before.id);
+  if ((typeof id !== 'string' && typeof id !== 'number') || id === '') {
+    throw new LookupError(`${rule.before.tool} did not return an ID at "${rule.before.id}"`);
+  }
+  const record = hashOf([rule.before.tool, rule.before.read, String(id)]);
+  return { before, after, startOfDay: daily.firstValueToday(record, before) };
 }

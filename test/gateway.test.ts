@@ -3,7 +3,7 @@ import { demoConfig, setup } from './helpers.js';
 
 test('the agent sees only the listed tools', async () => {
   const { agent } = await setup();
-  expect((await agent.listTools()).tools.map((t) => t.name)).toEqual(['list_products', 'get_product', 'set_price']);
+  expect((await agent.listTools()).tools.map((t) => t.name)).toEqual(['list_products', 'get_product', 'set_price', 'list_orders', 'issue_refund']);
 });
 
 test('an allowed call returns exactly what the tool server returned', async () => {
@@ -27,7 +27,7 @@ test('a small change runs, a 90% cut does not', async () => {
   const { call, price, log } = await setup();
   await call('set_price', { sku: 'JKT-02', price: 390 });
   expect(price('JKT-02')).toBe(390);
-  expect((await call('set_price', { sku: 'JKT-02', price: 39 })).text).toContain('drop of 90% is over 50%');
+  expect((await call('set_price', { sku: 'JKT-02', price: 39 })).text).toContain("drop of 90.3% since the day's first value, 400, is over 50%");
   expect(price('JKT-02')).toBe(390);
   expect(log.recent()[0]).toMatchObject({ before: 390, after: 39, outcome: 'blocked' });
   expect(log.recent()[1]).toMatchObject({ before: 400, after: 390, outcome: 'allowed', result: 'ok' });

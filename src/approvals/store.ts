@@ -1,5 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { hashOf } from '../lib/canonical.js';
 import type { Args, Change } from '../policy/decide.js';
 
 export type Approval = {
@@ -8,15 +9,9 @@ export type Approval = {
 };
 export type Request = { tool: string; args: Args; change?: Change | undefined; rule: string };
 
-const canonical = (value: unknown): unknown => {
-  if (Array.isArray(value)) return ['list', ...value.map(canonical)];
-  if (typeof value !== 'object' || value === null) return value;
-  return ['object', ...Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, item]) => [key, canonical(item)])];
-};
-
 /** Identifies one exact change. A different argument or a moved current value gives a different fingerprint. */
 export const fingerprint = ({ tool, args, change }: Omit<Request, 'rule'>): string =>
-  createHash('sha256').update(JSON.stringify([tool, canonical(args), change?.before ?? null])).digest('hex');
+  hashOf([tool, args, change?.before ?? null]);
 
 export class ApprovalStore {
   constructor(private db: DatabaseSync, private lifetimeMs: number, private now: () => number = Date.now) {}
