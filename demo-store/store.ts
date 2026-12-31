@@ -1,0 +1,55 @@
+import { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+
+const product = z.object({ sku: z.string(), name: z.string(), price: z.number(), stock: z.number() });
+export type Product = z.infer<typeof product>;
+
+export const startingProducts = (): Product[] => [
+  { sku: 'BAG-01', name: 'Canvas backpack', price: 80, stock: 42 },
+  { sku: 'JKT-02', name: 'Rain jacket', price: 400, stock: 12 },
+  { sku: 'MUG-03', name: 'Enamel mug', price: 15, stock: 230 },
+];
+
+/** A small fake store. Products live in memory and reset when the process restarts. */
+export function createDemoStore(products = startingProducts()): McpServer {
+  const server = new McpServer({ name: 'demo-store', version: '0.1.0' });
+  const find = (sku: string) => {
+    const found = products.find((p) => p.sku === sku);
+    if (!found) throw new Error(`No product has the SKU ${sku}.`);
+    return found;
+  };
+  const reply = <T extends object>(value: T) => ({
+    content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+    structuredContent: { ...value },
+  });
+  const sku = z.string().describe('Product SKU, for example JKT-02');
+
+  server.registerTool(
+    'list_products',
+    { description: 'List every product.', inputSchema: z.object({}), outputSchema: z.object({ products: z.array(product) }), annotations: { readOnlyHint: true } },
+    () => reply({ products }),
+  );
+  server.registerTool(
+    'get_product',
+    { description: 'Get one product with its price and stock.', inputSchema: z.object({ sku }), outputSchema: product, annotations: { readOnlyHint: true } },
+    (args) => reply(find(args.sku)),
+  );
+  server.registerTool(
+    'set_price',
+    { description: 'Set the price of one product.', inputSchema: z.object({ sku, price: z.number().nonnegative() }), outputSchema: product },
+    (args) => {
+      const target = find(args.sku);
+      target.price = args.price;
+      return reply(target);
+    },
+  );
+  server.registerTool(
+    'delete_product',
+    { description: 'Delete a product for good.', inputSchema: z.object({ sku }), annotations: { destructiveHint: true } },
+    (args) => {
+      products.splice(products.indexOf(find(args.sku)), 1);
+      return { content: [{ type: 'text', text: `Deleted ${args.sku}.` }] };
+    },
+  );
+  return server;
+}

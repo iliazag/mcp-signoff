@@ -1,0 +1,17 @@
+# Rules for the demo store in this repo. Paths are relative to this file.
+server:
+  command: node
+  args: [../dist/demo-store/index.js]
+
+# Tools that are not listed below are hidden from the agent and blocked.
+default: block
+
+tools:
+  list_products: allow
+  get_product: allow
+  set_price:
+    before: { tool: get_product, with: { sku: args.sku }, read: price }
+    after: args.price
+    block_if: { drop_percent_over: 50 }
+    ask_if: { change_percent_over: 10 }
+    otherwise: allow
