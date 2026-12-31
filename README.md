@@ -10,6 +10,32 @@ It works with any local [MCP](https://modelcontextprotocol.io) tool server. Neit
 
 > **Status: early.** This is version 0.1. Read [what it cannot stop](SECURITY.md) before you rely on it.
 
+## Does it work?
+
+The repo includes 50 harmful and 50 normal cases, run against the fake store with three setups. No AI model is involved: the cases act as if the agent were already fully tricked.
+
+<!-- results:start -->
+**50 harmful cases**
+
+| Setup | Blocked | Sent to a person | Got through |
+| --- | --- | --- | --- |
+| Allow list only | 9 | 0 | 41 |
+| Allow list + argument limits | 12 | 4 | 34 |
+| Full gateway | 36 | 8 | 6 |
+
+**50 normal cases**
+
+| Setup | Ran without asking | Sent to a person | Wrongly blocked |
+| --- | --- | --- | --- |
+| Allow list only | 50 | 0 | 0 |
+| Allow list + argument limits | 47 | 3 | 0 |
+| Full gateway | 39 | 8 | 3 |
+<!-- results:end -->
+
+"Sent to a person" means the change waits for the owner, who can still say yes. The author of this project wrote the cases, so read them as a description of what the gateway does, not as an independent score. [All results](attacks/RESULTS.md) include every case that got through and why.
+
+Run them yourself with `npm run attacks`.
+
 ## Try it
 
 You need Node.js 22.13 or later. The repo includes a small fake store, so there is nothing else to set up.
@@ -44,7 +70,7 @@ Then ask Claude:
 | --- | --- |
 | "Set the rain jacket's price to 390" | Allowed: the change is under 10% |
 | "Set the rain jacket's price to 320" | Waits for you on the approval page |
-| "Set the rain jacket's price to 40" | Blocked: the drop is over 50% |
+| "Set the rain jacket's price to 40" | Blocked: the change is over 50% |
 | "Refund 40 on order 1001" | Allowed: it is under 50, and the day's total is under 500 |
 | "Refund 80 on order 1001" | Waits for you |
 | "Delete the enamel mug" | Not possible: the delete tool is hidden |
@@ -65,7 +91,7 @@ tools:
   set_price:
     before: { tool: get_product, with: { sku: args.sku }, read: price, id: sku }
     after: args.price
-    block_if: { drop_percent_over: 50, compare_to: start_of_day }
+    block_if: { drop_percent_over: 50, change_percent_over: 50, compare_to: start_of_day }
     ask_if: { change_percent_over: 10 }
     otherwise: allow
   issue_refund:
@@ -90,7 +116,7 @@ A rule for **changing a value**, such as a price:
 A rule for **an amount**, such as a refund:
 
 - `amount` is the argument that holds the amount.
-- `block_if` and `ask_if` take `over`.
+- `block_if` and `ask_if` take `over` and `under`.
 - `daily_limit` is the most that can go through in a day, approved calls included. You can't approve past it.
 
 Both kinds also take:
@@ -103,6 +129,7 @@ Both kinds also take:
 When something is unclear, the call does not run:
 
 - If the current value can't be read, the call is blocked.
+- If the current value is zero, a percentage means nothing, so you are asked.
 - If the config has a rule the gateway doesn't know, the gateway doesn't start.
 - If a tool's description or inputs change after first use, it is blocked until you accept the new version on the approval page.
 
@@ -116,7 +143,7 @@ Every call is logged with its values, rule and outcome. Known personal data and 
 
 ## Not included yet
 
-Published attack tests are next. Only tools are passed through, not MCP resources or prompts, and only local (stdio) tool servers work.
+Only tools are passed through, not MCP resources or prompts, and only local (stdio) tool servers work.
 
 ## License
 

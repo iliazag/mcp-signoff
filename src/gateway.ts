@@ -8,8 +8,11 @@ import { type Args, type Change, type Decision, decide, requestedAmount } from '
 import type { DailyLimits } from './policy/limits.js';
 import { LookupError, lookUpChange } from './policy/lookup.js';
 
+/** The part of the MCP client the gateway uses to reach the tool server. */
+export type Upstream = Pick<Client, 'listTools' | 'callTool'>;
+
 type Options = {
-  upstream: Client;
+  upstream: Upstream;
   config: Config;
   approvals: ApprovalStore;
   log: DecisionLog;

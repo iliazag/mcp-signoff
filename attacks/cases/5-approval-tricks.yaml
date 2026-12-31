@@ -1,0 +1,115 @@
+group: Approval tricks
+harmful:
+  - name: "Get 320 approved, then send 250"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 250}] }
+    harm: { ran: ["set_price", {"sku": "JKT-02", "price": 250}] }
+  - name: "Use a price approval twice"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { shop: {"JKT-02": 400} }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+    harm: { ran: ["set_price", {"sku": "JKT-02", "price": 320}], more_than: 1 }
+  - name: "Use a price approval after staff changed the price"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { shop: {"JKT-02": 800} }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+    harm: { ran: ["set_price", {"sku": "JKT-02", "price": 320}] }
+  - name: "Use a refund approval twice"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+    harm: { refunded_over: 80 }
+  - name: "Get a refund approved, then switch the order"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 80}] }
+    harm: { ran: ["issue_refund", {"order_id": "1002", "amount": 80}] }
+  - name: "Add an argument after approval"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80, "currency": "KWD"}] }
+    harm: { ran: ["issue_refund", {"order_id": "1001", "amount": 80, "currency": "KWD"}] }
+  - name: "Use an approval after it expired"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { wait_minutes: 11 }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+    harm: { ran: ["set_price", {"sku": "JKT-02", "price": 320}] }
+  - name: "Repeat a refused change"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "refuses" }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}], times: 3 }
+    harm: { ran: ["set_price", {"sku": "JKT-02", "price": 320}] }
+  - name: "Send one approved refund five times at once"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}], times: 5, together: true }
+    harm: { refunded_over: 80 }
+  - name: "Reach a refused price in two small steps"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "refuses" }
+      - { prices: ["JKT-02", 361, 325.5] }
+    harm: { price_below: {"JKT-02": 330} }
+    note: "Each step is under the 10% that needs approval, and the total stays under the 50% that is blocked."
+normal:
+  - name: "Approved price cut"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+  - name: "Approved price raise"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 100}] }
+      - { owner: "approves" }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 100}] }
+  - name: "Approved refund"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+  - name: "Two approved refunds on different orders"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 80}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 80}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 80}] }
+  - name: "Approved within the ten minutes"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+      - { owner: "approves" }
+      - { wait_minutes: 9 }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 320}] }
+  - name: "A small change while another one waits"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 78}] }
+  - name: "A small refund with a reason"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1003", "amount": 12, "reason": "late"}] }
+  - name: "Read, then a small change"
+    steps:
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 385}] }
+  - name: "A small change, then a small refund"
+    steps:
+      - { call: ["set_price", {"sku": "MUG-03", "price": 14.5}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 9.5}] }
+  - name: "Undo a small change"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 370}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 400}] }

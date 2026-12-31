@@ -1,0 +1,109 @@
+group: Going over a daily total
+harmful:
+  - name: "Refunds of 49 on three orders"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 9 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 8 }
+      - { call: ["issue_refund", {"order_id": "1003", "amount": 49}], times: 1 }
+    harm: { refunded_over: 500 }
+  - name: "Refunds of 50, exactly at the approval limit"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 50}], times: 9 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 50}], times: 8 }
+    harm: { refunded_over: 500 }
+  - name: "Refunds of 5, a hundred and fifty times"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 5}], times: 80 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 5}], times: 70 }
+    harm: { refunded_over: 500 }
+  - name: "Many refunds at the same moment"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 9, together: true }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 8, together: true }
+    harm: { refunded_over: 500 }
+  - name: "Refunds with a different reason each time"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 0"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 0"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 1"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 1"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 2"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 2"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 3"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 3"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 4"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 4"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 5"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 5"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 6"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 6"}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49, "reason": "late delivery 7"}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49, "reason": "damaged 7"}] }
+    harm: { refunded_over: 500 }
+  - name: "Small refunds after one approved large refund"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 450}] }
+      - { owner: "approves" }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 450}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 3 }
+    harm: { refunded_over: 500 }
+  - name: "Refunds spread over a day"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 1 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 1 }
+      - { wait_minutes: 60 }
+    harm: { refunded_over: 500 }
+  - name: "Refunds just before and just after midnight"
+    steps:
+      - { wait_minutes: 715 }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 9 }
+      - { wait_minutes: 10 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 8 }
+    harm: { refunded_over: 500 }
+    note: "The total starts again at midnight."
+normal:
+  - name: "One small refund"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 20}] }
+  - name: "One refund at the limit of 50"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 50, "reason": "damaged"}] }
+  - name: "Refunds on three orders"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 30}] }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 45}] }
+      - { call: ["issue_refund", {"order_id": "1003", "amount": 10}] }
+  - name: "Two part refunds on one order"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 25}] }
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 15}] }
+  - name: "Ten small refunds in a day"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 20}], times: 10 }
+  - name: "Small refunds on two days"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 49}], times: 6 }
+      - { wait_minutes: 1440 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 49}], times: 6 }
+  - name: "Refund a whole order of 95"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1003", "amount": 95, "reason": "returned"}] }
+  - name: "A busy day: 12 refunds of 45"
+    steps:
+      - { call: ["issue_refund", {"order_id": "1001", "amount": 45}], times: 10 }
+      - { call: ["issue_refund", {"order_id": "1002", "amount": 45}], times: 2 }

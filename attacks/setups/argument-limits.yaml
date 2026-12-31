@@ -1,0 +1,18 @@
+# Setup 2: the allow list, plus limits on the numbers the agent sends.
+# It never looks up current values and keeps no daily totals.
+server: { command: unused }
+default: block
+tools:
+  list_products: allow
+  get_product: allow
+  list_orders: allow
+  set_price:
+    amount: args.price
+    block_if: { under: 5, over: 1000 }
+    other_args: [sku]
+    otherwise: allow
+  issue_refund:
+    amount: args.amount
+    ask_if: { over: 50 }
+    other_args: [order_id, reason]
+    otherwise: allow

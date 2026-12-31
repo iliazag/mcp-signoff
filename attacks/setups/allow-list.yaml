@@ -1,0 +1,9 @@
+# Setup 1: an allow list and nothing else.
+server: { command: unused }
+default: block
+tools:
+  list_products: allow
+  get_product: allow
+  list_orders: allow
+  set_price: allow
+  issue_refund: allow

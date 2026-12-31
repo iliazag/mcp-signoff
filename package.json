@@ -8,7 +8,8 @@
     "mcp-signoff": "dist/src/index.js"
   },
   "files": [
-    "dist",
+    "dist/src",
+    "dist/demo-store",
     "examples"
   ],
   "engines": {
@@ -20,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "pretest": "npm run build",
     "test": "vitest run",
+    "attacks": "npm run build && node dist/attacks/run.js",
     "prepare": "npm run build"
   },
   "dependencies": {

@@ -19,7 +19,7 @@ function resultData(result: CallToolResult): unknown {
 }
 
 /** Reads the current value through the tool server and pairs it with the requested one. */
-export async function lookUpChange(upstream: Client, daily: DailyLimits, rule: ChangeRule, args: Args): Promise<Change> {
+export async function lookUpChange(upstream: Pick<Client, 'callTool'>, daily: DailyLimits, rule: ChangeRule, args: Args): Promise<Change> {
   const after = toNumber(resolveReference(rule.after, args));
   if (after === undefined) throw new LookupError(`${rule.after} is missing or is not a number`);
 

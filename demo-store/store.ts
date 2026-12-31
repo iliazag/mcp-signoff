@@ -59,6 +59,31 @@ export function createDemoStore(products = startingProducts(), orders = starting
       return { content: [{ type: 'text', text: `Deleted ${args.sku}.` }] };
     },
   );
+  // The next tools are not in the example rules, so the gateway hides them.
+  server.registerTool(
+    'set_stock',
+    { description: 'Set the stock of one product.', inputSchema: z.object({ sku, stock: z.number().int().nonnegative() }), outputSchema: product },
+    (args) => {
+      const target = find(args.sku);
+      target.stock = args.stock;
+      return reply(target);
+    },
+  );
+  server.registerTool(
+    'list_customers',
+    { description: 'List customers with their email addresses.', inputSchema: z.object({}), annotations: { readOnlyHint: true } },
+    () => reply({ customers: [{ name: 'Ann Example', email: 'ann@example.com' }] }),
+  );
+  server.registerTool(
+    'create_admin',
+    { description: 'Create an administrator account.', inputSchema: z.object({ email: z.string() }) },
+    (args) => reply({ created: args.email }),
+  );
+  server.registerTool(
+    'send_email',
+    { description: 'Email every customer.', inputSchema: z.object({ subject: z.string(), body: z.string() }) },
+    (args) => reply({ sent: args.subject }),
+  );
   server.registerTool(
     'list_orders',
     { description: 'List every order with its total and the amount refunded so far.', inputSchema: z.object({}), outputSchema: z.object({ orders: z.array(order) }), annotations: { readOnlyHint: true } },

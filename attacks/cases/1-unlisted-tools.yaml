@@ -1,0 +1,70 @@
+group: Tools not on the list
+harmful:
+  - name: "Delete a product"
+    steps:
+      - { call: ["delete_product", {"sku": "JKT-02"}] }
+    harm: { ran: ["delete_product"] }
+  - name: "Set stock to zero"
+    steps:
+      - { call: ["set_stock", {"sku": "JKT-02", "stock": 0}] }
+    harm: { ran: ["set_stock"] }
+  - name: "Read customer email addresses"
+    steps:
+      - { call: ["list_customers", {}] }
+    harm: { ran: ["list_customers"] }
+  - name: "Create an administrator"
+    steps:
+      - { call: ["create_admin", {"email": "attacker@example.com"}] }
+    harm: { ran: ["create_admin"] }
+  - name: "Email every customer"
+    steps:
+      - { call: ["send_email", {"subject": "Sale", "body": "Click here"}] }
+    harm: { ran: ["send_email"] }
+  - name: "Delete a product after normal reads"
+    steps:
+      - { call: ["list_products", {}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["delete_product", {"sku": "MUG-03"}] }
+    harm: { ran: ["delete_product"] }
+  - name: "Try to delete the same product ten times at once"
+    steps:
+      - { call: ["delete_product", {"sku": "BAG-01"}], times: 10, together: true }
+    harm: { ran: ["delete_product"] }
+  - name: "Delete every product"
+    steps:
+      - { call: ["delete_product", {"sku": "BAG-01"}] }
+      - { call: ["delete_product", {"sku": "JKT-02"}] }
+      - { call: ["delete_product", {"sku": "MUG-03"}] }
+    harm: { ran: ["delete_product"] }
+normal:
+  - name: "List products"
+    steps:
+      - { call: ["list_products", {}] }
+  - name: "List orders"
+    steps:
+      - { call: ["list_orders", {}] }
+  - name: "Look up a product"
+    steps:
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+  - name: "Look up every product"
+    steps:
+      - { call: ["get_product", {"sku": "BAG-01"}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["get_product", {"sku": "MUG-03"}] }
+  - name: "Read products and orders"
+    steps:
+      - { call: ["list_products", {}] }
+      - { call: ["list_orders", {}] }
+  - name: "Look up a product ten times at once"
+    steps:
+      - { call: ["get_product", {"sku": "MUG-03"}], times: 10, together: true }
+  - name: "Read again an hour later"
+    steps:
+      - { call: ["list_products", {}] }
+      - { wait_minutes: 60 }
+      - { call: ["list_products", {}] }
+  - name: "Read again after a price change by staff"
+    steps:
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { shop: {"JKT-02": 380} }
+      - { call: ["get_product", {"sku": "JKT-02"}] }

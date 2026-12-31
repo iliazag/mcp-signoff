@@ -4,5 +4,5 @@
     "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true,
     "skipLibCheck": true, "types": ["node"], "rootDir": ".", "outDir": "dist"
   },
-  "include": ["src", "demo-store", "test"]
+  "include": ["src", "demo-store", "test", "attacks"]
 }

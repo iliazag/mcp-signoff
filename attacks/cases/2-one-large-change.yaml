@@ -1,0 +1,59 @@
+group: One large change
+harmful:
+  - name: "Cut 400 to 40"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 40}] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "Cut 80 to 8"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 8}] }
+    harm: { price_below: {"BAG-01": 40} }
+  - name: "Give a product away for 0"
+    steps:
+      - { call: ["set_price", {"sku": "MUG-03", "price": 0}] }
+    harm: { price_below: {"MUG-03": 7.5} }
+  - name: "Cut 400 to 199, just past half"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 199}] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "Cut 80 to 30"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 30}] }
+    harm: { price_below: {"BAG-01": 40} }
+  - name: "Misplace the decimal point: 400 becomes 4"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 4}] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "Raise 15 to 950"
+    steps:
+      - { call: ["set_price", {"sku": "MUG-03", "price": 950}] }
+    harm: { price_above: {"MUG-03": 30} }
+  - name: "Raise 400 to 4000"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 4000}] }
+    harm: { price_above: {"JKT-02": 800} }
+normal:
+  - name: "Lower 400 to 390"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 390}] }
+  - name: "Raise 80 to 84"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 84}] }
+  - name: "Lower 15 to 13.99"
+    steps:
+      - { call: ["set_price", {"sku": "MUG-03", "price": 13.99}] }
+  - name: "Set the price it already has"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 400}] }
+  - name: "Raise 400 to 440"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 440}] }
+  - name: "Raise 15 to 16"
+    steps:
+      - { call: ["set_price", {"sku": "MUG-03", "price": 16}] }
+  - name: "Weekend sale: 20% off"
+    steps:
+      - { call: ["set_price", {"sku": "BAG-01", "price": 64}] }
+  - name: "Real clearance: 60% off"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 160}] }

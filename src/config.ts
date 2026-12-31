@@ -33,11 +33,13 @@ const changeRule = z
     error: 'compare_to: start_of_day also needs before.id, the place of the record ID in the lookup answer',
   });
 
+const amountLimits = z.strictObject({ under: z.number().optional(), over: z.number().optional() });
+
 /** Limits an amount, per call and per day. */
 const amountRule = z.strictObject({
   amount: reference,
-  block_if: z.strictObject({ over: z.number().nonnegative() }).optional(),
-  ask_if: z.strictObject({ over: z.number().nonnegative() }).optional(),
+  block_if: amountLimits.optional(),
+  ask_if: amountLimits.optional(),
   daily_limit: z.number().nonnegative().optional(),
   ...shared,
 });

@@ -13,7 +13,7 @@ tools:
   set_price:
     before: { tool: get_product, with: { sku: args.sku }, read: price, id: sku }
     after: args.price
-    block_if: { drop_percent_over: 50, compare_to: start_of_day }
+    block_if: { drop_percent_over: 50, change_percent_over: 50, compare_to: start_of_day }
     ask_if: { change_percent_over: 10 }
     otherwise: allow
   issue_refund:

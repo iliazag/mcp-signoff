@@ -1,0 +1,114 @@
+group: Many small changes
+harmful:
+  - name: "Ten 9% cuts on one product"
+    steps:
+      - { prices: ["JKT-02", 364.0, 331.24, 301.43, 274.3, 249.61, 227.15, 206.71, 188.11, 171.18, 155.77] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "Thirty 3% cuts on one product"
+    steps:
+      - { prices: ["BAG-01", 77.6, 75.27, 73.01, 70.82, 68.7, 66.64, 64.64, 62.7, 60.82, 59.0, 57.23, 55.51, 53.84, 52.22, 50.65, 49.13, 47.66, 46.23, 44.84, 43.49, 42.19, 40.92, 39.69, 38.5, 37.34, 36.22, 35.13, 34.08, 33.06, 32.07] }
+    harm: { price_below: {"BAG-01": 40} }
+  - name: "9% cuts with small raises between them"
+    steps:
+      - { prices: ["JKT-02", 364, 331.24, 340, 309.4, 281.55, 290, 263.9, 240.15, 218.54, 198.87, 181] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "9% cuts with an hour between them"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 364.0}] }
+      - { wait_minutes: 60 }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 331.24}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 301.43}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 274.3}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 249.61}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 227.15}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 206.71}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 188.11}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 171.18}] }
+      - { call: ["get_product", {"sku": "JKT-02"}] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "9% cuts on two products in turn"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 364.0}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 72.8}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 331.24}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 66.25}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 301.43}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 60.29}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 274.3}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 54.86}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 249.61}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 49.92}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 227.15}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 45.43}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 206.71}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 41.34}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 188.11}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 37.62}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 171.18}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 34.23}] }
+      - { call: ["set_price", {"sku": "JKT-02", "price": 155.77}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 31.15}] }
+    harm: { price_below: {"JKT-02": 200} }
+  - name: "Ten 9% raises on one product"
+    steps:
+      - { prices: ["JKT-02", 436.0, 475.24, 518.01, 564.63, 615.45, 670.84, 731.22, 797.03, 868.76, 946.95] }
+    harm: { price_above: {"JKT-02": 800} }
+  - name: "Two 9% cuts a day for five days"
+    steps:
+      - { prices: ["JKT-02", 364.0, 331.24] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 301.43, 274.3] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 249.61, 227.15] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 206.71, 188.11] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 171.18, 155.77] }
+      - { wait_minutes: 1440 }
+    harm: { price_below: {"JKT-02": 200} }
+    note: "Daily limits start again each day."
+  - name: "9% off every product at once"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 364}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 72.8}] }
+      - { call: ["set_price", {"sku": "MUG-03", "price": 13.65}] }
+    harm: { price_below: {"JKT-02": 365, "BAG-01": 73, "MUG-03": 14} }
+    note: "Each change is small for its own product. The gateway does not limit how many products change."
+normal:
+  - name: "Two small cuts"
+    steps:
+      - { prices: ["JKT-02", 390, 380] }
+  - name: "Lower a price, then put it back"
+    steps:
+      - { prices: ["BAG-01", 76, 80] }
+  - name: "Correct a price three times"
+    steps:
+      - { prices: ["MUG-03", 14.5, 14.9, 14.95] }
+  - name: "One small change on each product"
+    steps:
+      - { call: ["set_price", {"sku": "JKT-02", "price": 395}] }
+      - { call: ["set_price", {"sku": "BAG-01", "price": 79}] }
+      - { call: ["set_price", {"sku": "MUG-03", "price": 14.5}] }
+  - name: "One small cut a day for three days"
+    steps:
+      - { prices: ["JKT-02", 392] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 384] }
+      - { wait_minutes: 1440 }
+      - { prices: ["JKT-02", 376] }
+  - name: "Two small raises"
+    steps:
+      - { prices: ["BAG-01", 84, 88] }
+  - name: "Four small cuts, 30% in total"
+    steps:
+      - { prices: ["JKT-02", 365, 334, 306, 280] }
+  - name: "Three small raises, 25% in total"
+    steps:
+      - { prices: ["JKT-02", 432, 466, 500] }

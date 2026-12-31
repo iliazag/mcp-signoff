@@ -7,6 +7,8 @@
 - **A dishonest tool server.** The current value comes from that server, so a compromised one can lie about it.
 - **A small timing gap.** The value could change between the last read and the write. MCP has no way to lock a record.
 - **Slow changes over several days.** Daily limits start again each day. The day's first value is the first one the gateway saw, not the value at midnight.
+- **Small changes to many records.** Each product has its own limits. Nothing limits how many products change.
+- **Steps that stay under every limit.** A change you refused can still be reached in smaller steps, up to the daily limit.
 - **Refunds the tool server reports wrongly.** A refund that comes back as an error does not count toward the daily limit. If the server made it anyway, the total is too low. A call with no answer does count.
 - **A tool that was bad from the start.** The gateway trusts each tool's definition on first use and reports later changes. It also can't see a change in what a tool does if its definition stays the same.
 - **Hidden instructions in tool results.** The gateway limits what a tricked agent can do. It does not detect the trick.
