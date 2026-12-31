@@ -27,7 +27,7 @@
   "files": [
     "dist/src",
     "dist/demo-store",
-    "examples"
+    "examples/*.yaml"
   ],
   "engines": {
     "node": ">=22.13"
