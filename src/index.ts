@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -15,7 +19,17 @@ import { createProxyServer, VERSION } from './proxy.js';
 
 const USAGE = `Usage:
   mcp-signoff run --config <file>                      Start the gateway. Your AI assistant runs this.
-  mcp-signoff approvals --config <file> [--port 8377]  Open the approval page. You run this in a terminal.`;
+  mcp-signoff approvals --config <file> [--port 8377]  Open the approval page. You run this in a terminal.
+
+Use --demo instead of --config to try both with a built-in fake store.`;
+
+/** The example rules that ship with the package. Its data goes to the home folder, since the package folder may be replaced. */
+function loadDemoConfig(): Config {
+  const folder = join(homedir(), '.mcp-signoff');
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const config = loadConfig(fileURLToPath(new URL('../../examples/demo-store.yaml', import.meta.url)));
+  return { ...config, dataFile: join(folder, 'demo.db') };
+}
 
 function openStores(config: Config) {
   const db = openDatabase(config.dataFile);
@@ -69,11 +83,11 @@ async function run(config: Config) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { config: { type: 'string', short: 'c' }, port: { type: 'string', default: '8377' } },
+    options: { config: { type: 'string', short: 'c' }, demo: { type: 'boolean', default: false }, port: { type: 'string', default: '8377' } },
   });
   const [command] = positionals;
-  if (!values.config || (command !== 'run' && command !== 'approvals')) throw new Error(USAGE);
-  const config = loadConfig(values.config);
+  if (Boolean(values.config) === values.demo || (command !== 'run' && command !== 'approvals')) throw new Error(USAGE);
+  const config = values.config ? loadConfig(values.config) : loadDemoConfig();
   if (command === 'run') return run(config);
   const { url } = await serveApprovalPage({ ...openStores(config), port: Number(values.port) });
   console.log(`Approval page: ${url}\nKeep this link private. Press Ctrl+C to stop.`);

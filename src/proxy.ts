@@ -1,7 +1,7 @@
 import { Server } from '@modelcontextprotocol/server';
 import type { Gateway } from './gateway.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '1.0.0';
 
 /** The MCP server the agent sees. Only tools pass through; resources and prompts are not forwarded. */
 export function createProxyServer(gateway: Gateway, upstreamInstructions?: string): Server {

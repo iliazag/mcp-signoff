@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.iliazag/mcp-signoff",
+  "title": "mcp-signoff",
+  "description": "Gateway that checks an agent's changes against current values and asks you before risky ones.",
+  "repository": {
+    "url": "https://github.com/iliazag/mcp-signoff",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-signoff",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "run"
+        },
+        {
+          "type": "named",
+          "name": "--config",
+          "description": "Full path to your rules file (YAML)",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

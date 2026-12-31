@@ -1,7 +1,24 @@
 {
   "name": "mcp-signoff",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A gateway between AI agents and their tools. It compares each change with the current value, and asks a person before risky ones.",
+  "mcpName": "io.github.iliazag/mcp-signoff",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-gateway",
+    "ai-agents",
+    "security",
+    "human-in-the-loop",
+    "approval",
+    "guardrails"
+  ],
+  "homepage": "https://github.com/iliazag/mcp-signoff#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iliazag/mcp-signoff.git"
+  },
+  "bugs": "https://github.com/iliazag/mcp-signoff/issues",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -22,7 +39,8 @@
     "pretest": "npm run build",
     "test": "vitest run",
     "attacks": "npm run build && node dist/attacks/run.js",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.6.0",

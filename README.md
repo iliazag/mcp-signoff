@@ -1,14 +1,16 @@
 # mcp-signoff
 
+[![CI](https://github.com/iliazag/mcp-signoff/actions/workflows/ci.yml/badge.svg)](https://github.com/iliazag/mcp-signoff/actions/workflows/ci.yml)
+
 A gateway between AI agents and their tools. Before a change runs, it looks up the current value, compares it with the new one, and allows it, blocks it, or asks you.
 
 A price of 40 looks harmless on its own. It doesn't when the current price is 400.
 
-![The approval page, showing a price change from 400 to 320 waiting for an answer](docs/approval-page.png)
+![A recording of the approval page: a cut from 400 to 40 is blocked, and a cut to 320 waits until it is approved](docs/demo.gif)
 
 It works with any local [MCP](https://modelcontextprotocol.io) tool server. Neither the assistant nor the tool server needs code changes.
 
-> **Status: early.** This is version 0.1. Read [what it cannot stop](SECURITY.md) before you rely on it.
+> This is a new project. Read [what it cannot stop](SECURITY.md) before you rely on it.
 
 ## Does it work?
 
@@ -38,21 +40,16 @@ Run them yourself with `npm run attacks`.
 
 ## Try it
 
-You need Node.js 22.13 or later. The repo includes a small fake store, so there is nothing else to set up.
+You need Node.js 22.13 or later. The package includes a small fake store, so there is nothing else to set up.
 
-```sh
-npm install
-npm test
-```
-
-Add the gateway to Claude Desktop's config, with the full path to this folder:
+Quit Claude Desktop, add this to its config, and start it again:
 
 ```json
 {
   "mcpServers": {
     "demo-store": {
-      "command": "node",
-      "args": ["/path/to/mcp-signoff/dist/src/index.js", "run", "--config", "/path/to/mcp-signoff/examples/demo-store.yaml"]
+      "command": "npx",
+      "args": ["-y", "mcp-signoff", "run", "--demo"]
     }
   }
 }
@@ -61,7 +58,7 @@ Add the gateway to Claude Desktop's config, with the full path to this folder:
 In a terminal, start the approval page and open the link it prints:
 
 ```sh
-node dist/src/index.js approvals --config examples/demo-store.yaml
+npx -y mcp-signoff approvals --demo
 ```
 
 Then ask Claude:
@@ -79,12 +76,23 @@ If Claude has other store tools connected, turn them off for this test, or it ma
 
 The fake store resets when Claude Desktop restarts.
 
+## Use it with your own tools
+
+Write a rules file, then use `--config` with its full path instead of `--demo`, in both places:
+
+```sh
+npx -y mcp-signoff run --config /path/to/rules.yaml
+npx -y mcp-signoff approvals --config /path/to/rules.yaml
+```
+
+Then remove the original tool server from your assistant's config. Otherwise the agent can still reach it directly.
+
 ## Rules
 
 ```yaml
 server:
-  command: node
-  args: [../dist/demo-store/index.js]
+  command: npx
+  args: [-y, your-tool-server]
 default: block
 tools:
   get_product: allow
@@ -141,9 +149,30 @@ If you don't answer within 30 seconds, the agent is told the change is waiting. 
 
 Every call is logged with its values, rule and outcome. Known personal data and secrets, such as email addresses and tokens, are masked in the log.
 
+## How it compares
+
+Many gateways can allow, block or ask. This one looks at how far a value would move from where it is now, and can decide on that without asking anyone. Checked on 31 December 2026 from each project's public page:
+
+| Project | Look there for |
+| --- | --- |
+| [agentgateway](https://github.com/agentgateway/agentgateway) | Sign-in, routing and rules for many servers and users |
+| [Pipelock](https://github.com/luckyPipewrench/pipelock) | Stopping secrets from leaking out |
+| [Intercept](https://intercept.policylayer.com/) | Argument limits, spending limits and approval |
+| [mcp-policy-gateway](https://github.com/sakthiharisht/mcp-policy-gateway) | Approval with a current-to-proposed view, over HTTP, for several tenants |
+| [Foreguard](https://docs.rs/crate/foreguard) | Previews of file changes |
+
 ## Not included yet
 
 Only tools are passed through, not MCP resources or prompts, and only local (stdio) tool servers work.
+
+## Development
+
+```sh
+git clone https://github.com/iliazag/mcp-signoff
+cd mcp-signoff
+npm install
+npm test
+```
 
 ## License
 
