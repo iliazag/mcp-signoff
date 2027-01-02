@@ -12,6 +12,12 @@ It works with any local [MCP](https://modelcontextprotocol.io) tool server. Neit
 
 > This is a new project. Read [what it cannot stop](SECURITY.md) before you rely on it.
 
+## How it works
+
+![The path of one tool call. The gateway checks that the tool is on the list, compares the current value with the new one, and then allows the call, blocks it, or asks a person. Every call is written to the decision log](docs/how-it-works.svg)
+
+After an approval, the gateway reads the current value once more. If it changed while you were deciding, you are asked again.
+
 ## Does it work?
 
 The repo includes 50 harmful and 50 normal cases, run against the fake store with three setups. No AI model is involved: the cases act as if the agent were already fully tricked.
